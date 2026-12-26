@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Visa Interview Simulator — J-1 & F-1 Prep</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            embassy: {
+              950: '#0a1628',
+              900: '#0f213d',
+              800: '#163056',
+              700: '#1e4276',
+              600: '#27569a',
+              100: '#e6eef8',
+              50: '#f3f7fc',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f6fa;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animated microphone listening wave bars */
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      animation: wave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes wave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+
+    /* Subtle pulse ring for active mic */
+    .mic-pulse {
+      animation: pulseRing 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .mic-pulse-red {
+      animation: pulseRingRed 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRingRed {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Circular progress gauge transition */
+    .score-ring-circle {
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-embassy-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="landmark" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">US Visa Interview Simulator</h1>
+          <p class="text-[11px] sm:text-xs text-blue-200 leading-tight">J-1 Work &amp; Travel • F-1 Study Abroad</p>
+        </div>
+      </div>
+
+      <!-- Quick Controls in Header -->
+      <div class="flex items-center gap-2">
+        <button id="headerHomeBtn" class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition flex items-center gap-1.5" title="Return to Track Selection">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Change Track</span>
+        </button>
+        <button id="voiceToggleBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition flex items-center gap-1.5" title="Toggle Visa Officer Voice">
+          <i data-lucide="volume-2" id="voiceToggleIcon" class="w-3.5 h-3.5 text-emerald-300"></i>
+          <span class="hidden sm:inline" id="voiceToggleLabel">Officer Voice: ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Browser Notice Banner (dynamically shown if SpeechRecognition is unsupported) -->
+    <div id="browserNotice" class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3 text-amber-900">
+      <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+      <div class="text-sm">
+        <p class="font-semibold">Voice Recognition Limited on This Browser</p>
+        <p class="text-amber-800 mt-0.5">For automatic microphone capture on PC, Laptop, Tablet, or Phone, we recommend Google Chrome, Microsoft Edge, or Safari. You can still type or edit every answer directly below.</p>
+      </div>
+    </div>
+
+    <!-- Custom Notification Toast (No alert/confirm used) -->
+    <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] sm:w-auto px-4 py-3 rounded-xl bg-embassy-950 text-white text-sm shadow-xl border border-white/10 flex items-center gap-2.5 transition-all">
+      <i data-lucide="info" class="w-4 h-4 text-amber-300 shrink-0"></i>
+      <span id="toastMessage"></span>
+    </div>
+
+    <!-- ============================= -->
+    <!-- VIEW 1: LANDING / TRACK SELECT -->
+    <!-- ============================= -->
+    <section id="landingView" class="space-y-8">
+      <div class="bg-gradient-to-br from-embassy-900 via-embassy-800 to-embassy-700 rounded-2xl p-6 sm:p-10 text-white shadow-lg relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
+        <div class="max-w-2xl relative z-10">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold text-amber-200 mb-4">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 20 Real Questions Per Track • Auto-Mic Practice
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Practice Your U.S. Visa Interview Like You're at the Embassy
+          </h2>
+          <p class="mt-3 text-blue-100 text-sm sm:text-base leading-relaxed">
+            Speak naturally using your microphone on PC, laptop, tablet, or phone. Receive an instant percentage score, a side-by-side breakdown of your grammar mistakes, and a consular-officer-approved model answer for every question.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3 text-xs text-blue-100">
+            <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg"><i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-300"></i> Auto-Open Mic</span>
+            <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg"><i data-lucide="columns-2" class="w-3.5 h-3.5 text-amber-300"></i> Side-by-Side Corrections</span>
+            <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg"><i data-lucide="gauge" class="w-3.5 h-3.5 text-sky-300"></i> 0–100% Score</span>
+            <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-lg"><i data-lucide="volume-2" class="w-3.5 h-3.5 text-purple-300"></i> Spoken Questions</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Track Selector Cards -->
+      <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-4">1. Choose Your Visa Program Track</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- J-1 Card -->
+          <button id="selectJ1Btn" type="button" class="track-card group text-left rounded-2xl p-6 bg-white border-2 border-embassy-600 shadow-md ring-2 ring-embassy-600/20 transition hover:shadow-lg focus:outline-none">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-xl bg-embassy-100 text-embassy-700 flex items-center justify-center shrink-0">
+                <i data-lucide="briefcase" class="w-6 h-6"></i>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800" id="j1SelectedBadge">Selected</span>
+            </div>
+            <h4 class="mt-4 text-xl font-bold text-slate-900">Work &amp; Travel (J-1 Visa)</h4>
+            <p class="mt-1.5 text-sm text-slate-600">
+              Summer cultural exchange program for university students. Covers employer details, DS-2019, sponsor, job duties, housing, and strong ties to return home.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-700">
+              <span class="px-2.5 py-1 rounded-md bg-slate-100">20 Questions</span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-100">Basic → Intermediate → Advanced</span>
+            </div>
+          </button>
+
+          <!-- F-1 Card -->
+          <button id="selectF1Btn" type="button" class="track-card group text-left rounded-2xl p-6 bg-white border-2 border-slate-200 shadow-sm transition hover:border-embassy-400 hover:shadow-md focus:outline-none">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+              </div>
+              <span class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800" id="f1SelectedBadge">Selected</span>
+            </div>
+            <h4 class="mt-4 text-xl font-bold text-slate-900">Study Abroad (F-1 Visa)</h4>
+            <p class="mt-1.5 text-sm text-slate-600">
+              Academic degree or language program in the U.S. Covers university choice, I-20, major, academic record, financial sponsorship, and post-graduation career plans.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-700">
+              <span class="px-2.5 py-1 rounded-md bg-slate-100">20 Questions</span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-100">Basic → Intermediate → Advanced</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Start Button & Mic Permission Tip -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 text-sm sm:text-base">Ready to unlock your microphone?</h4>
+            <p class="text-xs sm:text-sm text-slate-600">Clicking Start enables Officer Voice and automatically opens your microphone for every question.</p>
+          </div>
+        </div>
+        <button id="startInterviewBtn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-embassy-900 hover:bg-embassy-800 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 shrink-0">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+          Start Interview
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- VIEW 2: ACTIVE INTERVIEW      -->
+    <!-- ============================= -->
+    <section id="interviewView" class="hidden space-y-5">
+      <!-- Top Progress Bar Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span id="trackBadge" class="px-2.5 py-1 rounded-lg bg-embassy-100 text-embassy-800 text-xs font-bold">Work &amp; Travel (J-1)</span>
+            <span id="difficultyBadge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">Basic</span>
+          </div>
+          <span id="progressText" class="text-xs sm:text-sm font-bold text-slate-700">Question 1 of 20</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-embassy-700 rounded-full transition-all duration-500" style="width: 5%;"></div>
+        </div>
+      </div>
+
+      <!-- Main Question & Officer Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-embassy-900 text-white p-5 sm:p-7">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+                <i data-lucide="user-check" class="w-5 h-5 text-amber-300"></i>
+              </div>
+              <div>
+                <p class="text-xs uppercase tracking-wider font-semibold text-amber-300">U.S. Consular Officer</p>
+                <p class="text-xs text-blue-200" id="speakingStatus">Ready</p>
+              </div>
+            </div>
+            <button id="repeatQuestionBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Replay Audio</span>
+            </button>
+          </div>
+          <h2 id="questionText" class="text-xl sm:text-2xl font-bold leading-snug tracking-tight mt-1">
+            Loading question...
+          </h2>
+        </div>
+
+        <!-- Microphone & Answer Area -->
+        <div class="p-5 sm:p-7 space-y-5">
+          <!-- Mic Status Row -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="flex items-center gap-3">
+              <div id="micIndicatorDot" class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition">
+                <i data-lucide="mic-off" id="micIndicatorIcon" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <p id="micStatusTitle" class="text-sm font-bold text-slate-800">Microphone Paused</p>
+                  <div id="micWave" class="hidden items-center gap-1 text-emerald-600 h-5">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                  </div>
+                </div>
+                <p id="micStatusSubtitle" class="text-xs text-slate-500">Tap the button to start or pause voice capture.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="toggleMicBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                <i data-lucide="mic" class="w-4 h-4"></i>
+                <span id="toggleMicLabel">Start Mic</span>
+              </button>
+              <button id="clearAnswerBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-semibold transition" title="Clear Answer">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Transcript / Backup Textarea -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="answerTextarea" class="text-xs font-bold uppercase tracking-wider text-slate-500">Your Answer (Live Transcript or Type Manually)</label>
+              <span id="wordCountBadge" class="text-xs text-slate-500 font-medium">0 words</span>
+            </div>
+            <textarea
+              id="answerTextarea"
+              rows="4"
+              placeholder="Your spoken answer will appear here automatically... You can also type or edit your response."
+              class="w-full rounded-xl border border-slate-300 focus:border-embassy-600 focus:ring-2 focus:ring-embassy-600/20 p-4 text-sm sm:text-base text-slate-800 leading-relaxed outline-none transition resize-y"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 shrink-0"></i>
+              Tip: Aim for 15–45 words with clear, honest, and specific details.
+            </p>
+            <div class="flex items-center gap-2.5">
+              <button id="evaluateBtn" type="button" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-embassy-900 hover:bg-embassy-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                Evaluate Answer
+              </button>
+              <button id="nextQuestionBtn" type="button" class="hidden flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <span>Next Question</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================= -->
+      <!-- EVALUATION FEEDBACK PANEL     -->
+      <!-- ============================= -->
+      <div id="feedbackPanel" class="hidden space-y-5">
+        <!-- Score Overview Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center gap-6">
+          <!-- Circular SVG Gauge -->
+          <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+            <svg class="w-32 h-32" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+              <circle id="scoreRingCircle" class="score-ring-circle" cx="60" cy="60" r="52" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="scorePercentage" class="text-3xl font-extrabold text-slate-900">0%</span>
+              <span id="scoreLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Score</span>
+            </div>
+          </div>
+
+          <!-- Score Breakdown Bars -->
+          <div class="flex-1 w-full space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="feedbackHeadline" class="text-lg font-bold text-slate-900">Evaluation Complete</h3>
+              <span id="feedbackGradeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Strong Answer</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                  <span>Concept Coverage</span>
+                  <span id="conceptScoreText">0%</span>
+                </div>
+                <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="conceptScoreBar" class="h-full bg-embassy-600 rounded-full transition-all duration-700" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                  <span>Grammar &amp; Clarity</span>
+                  <span id="grammarScoreText">0%</span>
+                </div>
+                <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="grammarScoreBar" class="h-full bg-emerald-500 rounded-full transition-all duration-700" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                  <span>Fluency &amp; Length</span>
+                  <span id="fluencyScoreText">0%</span>
+                </div>
+                <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="fluencyScoreBar" class="h-full bg-amber-500 rounded-full transition-all duration-700" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Missing Key Concepts Hint -->
+            <div id="missingConceptsBox" class="hidden text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-lg p-2.5">
+              <span class="font-bold text-embassy-800">Key ideas to consider including:</span>
+              <span id="missingConceptsList"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Mistake Correction Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <i data-lucide="columns-2" class="w-5 h-5 text-embassy-700"></i>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Side-by-Side Mistake Correction</h3>
+          </div>
+          <div class="p-4 sm:p-5">
+            <!-- Column Headers -->
+            <div class="hidden sm:grid sm:grid-cols-2 gap-4 pb-2 mb-3 border-b border-slate-200 text-xs font-bold uppercase tracking-wider">
+              <div class="text-rose-700 flex items-center gap-1.5"><i data-lucide="x-circle" class="w-4 h-4"></i> Your Mistake (Words Used)</div>
+              <div class="text-emerald-700 flex items-center gap-1.5"><i data-lucide="check-circle" class="w-4 h-4"></i> Corrected Form &amp; Tip</div>
+            </div>
+            <div id="mistakesContainer" class="space-y-3">
+              <!-- Dynamically populated rows -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Proper / Model Answer Card -->
+        <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-emerald-950 text-sm sm:text-base">Proper / Model Answer</h3>
+                <p class="text-xs text-emerald-700">Consular-officer-approved phrasing you can practice</p>
+              </div>
+            </div>
+            <button id="listenModelBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              <span>Listen</span>
+            </button>
+          </div>
+          <p id="modelAnswerText" class="text-slate-800 text-sm sm:text-base leading-relaxed font-medium bg-white rounded-xl p-4 border border-emerald-100 mt-3"></p>
+        </div>
+
+        <!-- Bottom Next Button for mobile convenience -->
+        <div class="flex justify-end">
+          <button id="nextQuestionBottomBtn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <span id="nextBtnBottomLabel">Continue to Next Question</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- VIEW 3: FINAL SUMMARY         -->
+    <!-- ============================= -->
+    <section id="summaryView" class="hidden space-y-6">
+      <div class="bg-gradient-to-br from-embassy-900 to-embassy-700 rounded-2xl p-6 sm:p-10 text-white shadow-lg text-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold text-amber-200 mb-3">
+          <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Interview Simulation Complete
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight" id="summaryTrackTitle">Work &amp; Travel (J-1)</h2>
+        <div class="mt-6 inline-flex flex-col items-center justify-center w-36 h-36 rounded-full bg-white/10 border-4 border-amber-300/70">
+          <span class="text-4xl font-extrabold" id="summaryAvgScore">0%</span>
+          <span class="text-xs uppercase tracking-wider text-blue-200 font-semibold">Average Score</span>
+        </div>
+        <p class="mt-4 text-blue-100 text-sm sm:text-base max-w-xl mx-auto" id="summaryRemark"></p>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button id="restartTrackBtn" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-embassy-950 font-bold text-sm shadow transition flex items-center gap-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Restart This Track
+          </button>
+          <button id="switchTrackBtn" class="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4"></i> Choose Other Track
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed Review List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">All 20 Questions Review</h3>
+          <span class="text-xs font-semibold text-slate-500">Scroll to review answers</span>
+        </div>
+        <div id="summaryList" class="divide-y divide-slate-200"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+    US Visa Interview Simulator • Practice tool for J-1 Work &amp; Travel and F-1 Study Abroad applicants. Not affiliated with the U.S. Department of State.
+  </footer>
+
+  <script>
+    /* =====================================================================
+     * 1. QUESTION BANK (EXACTLY 20 J-1 + 20 F-1, BASIC -> INTERMEDIATE -> ADV)
+     * ===================================================================== */
+    const QUESTION_BANK = {
+      j1: {
+        title: "Work & Travel (J-1)",
+        shortTitle: "J-1",
+        questions: [
+          // BASIC (1-7)
+          {
+            id: 1,
+            level: "Basic",
+            question: "Good morning. What is the purpose of your trip to the United States?",
+            keywords: ["work", "travel", "summer", "exchange", "j-1", "culture", "program"],
+            modelAnswer: "Good morning. I am going to the United States for the Summer Work and Travel J-1 exchange program to experience American culture and improve my English while working a seasonal job."
+          },
+          {
+            id: 2,
+            level: "Basic",
+            question: "Are you currently a university student? What are you studying?",
+            keywords: ["student", "university", "major", "studying", "year", "degree", "college"],
+            modelAnswer: "Yes, I am a third-year university student majoring in Hospitality Management at my local university. I will return after the summer to finish my final year."
+          },
+          {
+            id: 3,
+            level: "Basic",
+            question: "Which city and state will you be going to?",
+            keywords: ["city", "state", "going", "located", "place", "summer", "united states"],
+            modelAnswer: "I will be going to Ocean City, Maryland. It is a popular coastal destination where many seasonal exchange students work during the summer."
+          },
+          {
+            id: 4,
+            level: "Basic",
+            question: "Who is your U.S. sponsor for this J-1 program?",
+            keywords: ["sponsor", "ds-2019", "agency", "program", "organization"],
+            modelAnswer: "My U.S. visa sponsor is listed on my DS-2019 form. They arranged my job placement, medical insurance, and cultural exchange orientation."
+          },
+          {
+            id: 5,
+            level: "Basic",
+            question: "What kind of job will you be doing there?",
+            keywords: ["job", "work", "position", "duties", "restaurant", "hotel", "lifeguard", "server", "housekeeping", "cashier", "amusement"],
+            modelAnswer: "I will be working as a food and beverage attendant at a seaside hotel. My duties include taking orders, serving guests, and keeping the dining area clean."
+          },
+          {
+            id: 6,
+            level: "Basic",
+            question: "When does your program start and when will you return home?",
+            keywords: ["start", "end", "return", "month", "date", "home", "september", "august", "may", "june", "classes"],
+            modelAnswer: "My program starts in early June and ends in late August. I plan to travel for about one week after finishing work and return home before my university classes resume."
+          },
+          {
+            id: 7,
+            level: "Basic",
+            question: "Have you ever traveled outside your home country before?",
+            keywords: ["yes", "no", "travel", "traveled", "country", "vacation", "family", "visited", "first"],
+            modelAnswer: "Yes, I have traveled to neighboring countries with my family for short vacations. This will be my first time visiting the United States."
+          },
+          // INTERMEDIATE (8-14)
+          {
+            id: 8,
+            level: "Intermediate",
+            question: "Where will you be staying in the United States?",
+            keywords: ["housing", "stay", "employer", "apartment", "dorm", "address", "arranged", "rent"],
+            modelAnswer: "My employer provides shared student housing near my workplace. The address is confirmed in my job offer, and I have already reviewed the monthly rent details."
+          },
+          {
+            id: 9,
+            level: "Intermediate",
+            question: "How much will you be paid per hour, and how many hours will you work?",
+            keywords: ["hour", "pay", "dollar", "wage", "week", "hours", "minimum", "32", "40"],
+            modelAnswer: "I will earn the state minimum wage of around fifteen dollars per hour and work an average of thirty-five to forty hours per week, which comfortably covers my living expenses."
+          },
+          {
+            id: 10,
+            level: "Intermediate",
+            question: "Who is paying for your program fees and plane ticket?",
+            keywords: ["parents", "family", "father", "mother", "savings", "sponsor", "pay", "fund", "bank"],
+            modelAnswer: "My parents are sponsoring my program fees and round-trip airfare using their personal savings. I also have some savings from my part-time work for initial pocket money."
+          },
+          {
+            id: 11,
+            level: "Intermediate",
+            question: "Why did you choose the Work and Travel program instead of traveling as a tourist?",
+            keywords: ["culture", "english", "experience", "independent", "exchange", "people", "learn", "work"],
+            modelAnswer: "Unlike a short tourist trip, Work and Travel lets me live like a local, practice English every day with American coworkers and guests, and build independence."
+          },
+          {
+            id: 12,
+            level: "Intermediate",
+            question: "What will you do after your job contract ends?",
+            keywords: ["travel", "return", "home", "grace period", "visit", "cities", "university", "classes"],
+            modelAnswer: "After my contract ends, I plan to spend about ten days visiting New York City and Washington, D.C. during my grace period, and then fly straight home for the new semester."
+          },
+          {
+            id: 13,
+            level: "Intermediate",
+            question: "How will this program help your future career or studies?",
+            keywords: ["career", "future", "english", "communication", "hospitality", "customer service", "resume", "skills"],
+            modelAnswer: "Working in an international environment will strengthen my English communication and customer service skills, which are very valuable for my future career in tourism and hospitality."
+          },
+          {
+            id: 14,
+            level: "Intermediate",
+            question: "Do you have any relatives or close friends living in the United States?",
+            keywords: ["no", "yes", "relatives", "family", "friends", "live", "none", "home"],
+            modelAnswer: "No, I do not have any relatives living in the United States. My entire family and support network are here in my home country."
+          },
+          // ADVANCED (15-20)
+          {
+            id: 15,
+            level: "Advanced",
+            question: "What are your rights as a J-1 visa holder in the United States?",
+            keywords: ["rights", "wilberforce", "pamphlet", "minimum wage", "safe", "sponsor", "emergency", "911", "abuse", "passport"],
+            modelAnswer: "I received and read the Wilberforce Pamphlet. I have the right to be paid fairly, work in a safe environment, keep my own passport, and contact my sponsor or 911 if there is any emergency."
+          },
+          {
+            id: 16,
+            level: "Advanced",
+            question: "What if you arrive at your workplace and your job is cancelled or hours are cut?",
+            keywords: ["sponsor", "contact", "report", "new job", "wait", "permission", "rules", "unauthorized"],
+            modelAnswer: "I will immediately contact my J-1 sponsor for assistance. I know I must not work an unauthorized second job or change employers without my sponsor's official written approval."
+          },
+          {
+            id: 17,
+            level: "Advanced",
+            question: "Your country's economy is different from the U.S. How can I be sure you will return home?",
+            keywords: ["return", "university", "graduate", "degree", "family", "parents", "ties", "career", "finish"],
+            modelAnswer: "I still need to complete my university degree, which is my top priority. My family, future career, and home are all here, so I will definitely return on time before classes begin."
+          },
+          {
+            id: 18,
+            level: "Advanced",
+            question: "Are you allowed to take a second job or switch to a better-paying job on a J-1 visa?",
+            keywords: ["sponsor", "approval", "permission", "vetted", "allowed", "rules", "check"],
+            modelAnswer: "I can only take a second job after my U.S. sponsor vets and approves the new employer and confirms it does not conflict with my primary job schedule or program rules."
+          },
+          {
+            id: 19,
+            level: "Advanced",
+            question: "If your American employer offers to hire you permanently after summer, what will you say?",
+            keywords: ["decline", "no", "return", "finish", "university", "degree", "visa", "rules", "home"],
+            modelAnswer: "I would politely decline because my J-1 visa is strictly for temporary cultural exchange. I must return home to finish my university studies and honor the terms of my visa."
+          },
+          {
+            id: 20,
+            level: "Advanced",
+            question: "What happens if you overstay your visa or miss your return flight intentionally?",
+            keywords: ["illegal", "ban", "future", "visa", "consequences", "violate", "status", "never", "respect"],
+            modelAnswer: "Overstaying violates U.S. immigration law and can result in a ban from entering the United States in the future. I fully respect the rules and will depart before my grace period ends."
+          }
+        ]
+      },
+      f1: {
+        title: "Study Abroad (F-1)",
+        shortTitle: "F-1",
+        questions: [
+          // BASIC (1-7)
+          {
+            id: 1,
+            level: "Basic",
+            question: "Good morning. What is the purpose of your trip to the United States?",
+            keywords: ["study", "university", "degree", "f-1", "major", "bachelor", "master", "college"],
+            modelAnswer: "Good morning. I am going to the United States on an F-1 student visa to pursue my degree and gain a strong international education in my chosen field."
+          },
+          {
+            id: 2,
+            level: "Basic",
+            question: "Which university or school are you planning to attend?",
+            keywords: ["university", "college", "school", "i-20", "accepted", "campus", "state"],
+            modelAnswer: "I have been accepted to Arizona State University to study Computer Science. My I-20 form confirms my full-time admission for the upcoming semester."
+          },
+          {
+            id: 3,
+            level: "Basic",
+            question: "What is your major, and why did you choose it?",
+            keywords: ["major", "interested", "career", "skills", "passion", "field", "future", "industry"],
+            modelAnswer: "My major is Computer Science. I chose it because technology is growing rapidly in my country, and I want strong analytical and software skills for my future career."
+          },
+          {
+            id: 4,
+            level: "Basic",
+            question: "How long will your study program take?",
+            keywords: ["years", "months", "semesters", "duration", "graduate", "four", "two", "finish"],
+            modelAnswer: "My program takes two years to complete, and I expect to graduate in May according to the end date listed on my I-20 form."
+          },
+          {
+            id: 5,
+            level: "Basic",
+            question: "How many universities did you apply to, and how many accepted you?",
+            keywords: ["applied", "accepted", "three", "four", "two", "admitted", "schools", "universities"],
+            modelAnswer: "I applied to four U.S. universities and was accepted by three of them. I chose this university because its curriculum best matches my academic and career goals."
+          },
+          {
+            id: 6,
+            level: "Basic",
+            question: "When does your semester begin?",
+            keywords: ["august", "september", "january", "fall", "spring", "date", "orientation", "semester"],
+            modelAnswer: "My fall semester begins in late August, and I plan to arrive about two weeks earlier to attend international student orientation and settle into campus housing."
+          },
+          {
+            id: 7,
+            level: "Basic",
+            question: "Have you ever been to the United States before?",
+            keywords: ["yes", "no", "first", "time", "visited", "travel", "tourist", "never"],
+            modelAnswer: "No, this will be my first time traveling to the United States. I am very excited to experience campus life and focus on my studies."
+          },
+          // INTERMEDIATE (8-14)
+          {
+            id: 8,
+            level: "Intermediate",
+            question: "Why did you choose this university instead of studying in your home country?",
+            keywords: ["curriculum", "research", "faculty", "practical", "labs", "global", "quality", "network"],
+            modelAnswer: "This university offers specialized courses, hands-on research labs, and industry-focused faculty that are not widely available in my home country."
+          },
+          {
+            id: 9,
+            level: "Intermediate",
+            question: "Who is paying for your tuition and living expenses?",
+            keywords: ["parents", "father", "mother", "family", "scholarship", "savings", "sponsor", "tuition", "bank"],
+            modelAnswer: "My parents are sponsoring my tuition and living expenses through their long-term savings and business income, and I have also received a partial merit scholarship."
+          },
+          {
+            id: 10,
+            level: "Intermediate",
+            question: "What does your father or mother do for a living, and what is their annual income?",
+            keywords: ["business", "income", "company", "manager", "doctor", "engineer", "owner", "per year", "stable", "salary"],
+            modelAnswer: "My father runs a family logistics business and my mother works as an accountant. Together they earn a stable annual income that comfortably covers my education costs."
+          },
+          {
+            id: 11,
+            level: "Intermediate",
+            question: "What were your English test scores and academic GPA?",
+            keywords: ["toefl", "ielts", "duolingo", "gpa", "score", "english", "grades", "transcript"],
+            modelAnswer: "I scored 7.0 on the IELTS exam and maintained a strong GPA of 3.6 out of 4.0 during my previous studies, meeting all university admission requirements."
+          },
+          {
+            id: 12,
+            level: "Intermediate",
+            question: "Where will you live while studying in the U.S.?",
+            keywords: ["dorm", "campus", "housing", "apartment", "residence", "off-campus", "room"],
+            modelAnswer: "I plan to live in the on-campus student residence hall during my first year so I can stay close to classes, the library, and campus resources."
+          },
+          {
+            id: 13,
+            level: "Intermediate",
+            question: "Why did you choose the United States over countries like the UK, Canada, or Australia?",
+            keywords: ["flexibility", "innovation", "research", "technology", "curriculum", "reputation", "usa", "us"],
+            modelAnswer: "I chose the United States for its flexible academic curriculum, leading research facilities, and practical learning approach that closely aligns with global industry standards."
+          },
+          {
+            id: 14,
+            level: "Intermediate",
+            question: "Are you planning to work while studying in the United States?",
+            keywords: ["no", "focus", "study", "on-campus", "20 hours", "cpt", "opt", "rules", "family"],
+            modelAnswer: "My main priority is studying, and my family fully supports my expenses. If I work, it would only be a part-time on-campus job within the twenty-hour F-1 limit."
+          },
+          // ADVANCED (15-20)
+          {
+            id: 15,
+            level: "Advanced",
+            question: "What are your specific plans after graduating from this program?",
+            keywords: ["return", "home", "company", "career", "apply", "skills", "country", "role", "job"],
+            modelAnswer: "After graduating, I plan to return to my home country and work as a data engineer at a leading local technology firm, applying the skills I gained in the U.S."
+          },
+          {
+            id: 16,
+            level: "Advanced",
+            question: "If a big American company offers you a high-paying job after graduation, will you stay?",
+            keywords: ["return", "home", "family", "country", "opportunity", "opt", "temporary", "come back"],
+            modelAnswer: "While gaining brief practical training through OPT might be useful, my long-term goal is to return home where my family is and where professionals with U.S. degrees are in high demand."
+          },
+          {
+            id: 17,
+            level: "Advanced",
+            question: "What strong ties do you have that guarantee you will return to your home country?",
+            keywords: ["family", "parents", "property", "business", "career", "home", "ties", "future"],
+            modelAnswer: "My closest ties are my parents, our family property, and strong career opportunities waiting for me back home. I am committed to returning to build my future here."
+          },
+          {
+            id: 18,
+            level: "Advanced",
+            question: "Your family is spending a lot of money on this degree. How will you recover that investment?",
+            keywords: ["return", "salary", "demand", "career", "promotion", "investment", "value", "country"],
+            modelAnswer: "Graduates with U.S. degrees in my field earn significantly higher starting salaries and advance faster into management roles back home, making this a strong long-term investment."
+          },
+          {
+            id: 19,
+            level: "Advanced",
+            question: "Explain why your previous study gap or work experience relates to this degree.",
+            keywords: ["experience", "work", "skills", "gap", "prepared", "goal", "learn", "career", "reason"],
+            modelAnswer: "During that time, I gained practical work experience that showed me the exact skills I needed to advance. That motivated me to pursue this specialized degree now."
+          },
+          {
+            id: 20,
+            level: "Advanced",
+            question: "What will you do if your F-1 visa is refused today?",
+            keywords: ["reapply", "feedback", "improve", "respect", "decision", "continue", "home", "prepare"],
+            modelAnswer: "I would respect the officer's decision, carefully review how to strengthen my application or preparation, and decide whether to reapply for the next semester or continue studying locally."
+          }
+        ]
+      }
+    };
+
+    /* =====================================================================
+     * 2. COMMON NON-NATIVE ENGLISH MISTAKE RULES FOR SIDE-BY-SIDE FEEDBACK
+     * ===================================================================== */
+    const GRAMMAR_RULES = [
+      {
+        pattern: /\bgo\s+usa\b/gi,
+        wrongLabel: "go USA",
+        correct: "go to the U.S.",
+        tip: "Always use 'to the' before country names like U.S. or United States."
+      },
+      {
+        pattern: /\bgo\s+to\s+usa\b/gi,
+        wrongLabel: "go to USA",
+        correct: "go to the U.S. / go to the United States",
+        tip: "Include the article 'the' before 'U.S.' or 'United States'."
+      },
+      {
+        pattern: /\bin\s+usa\b/gi,
+        wrongLabel: "in USA",
+        correct: "in the U.S.",
+        tip: "Include 'the' before 'U.S.'."
+      },
+      {
+        pattern: /\bfor\s+study\b/gi,
+        wrongLabel: "for study",
+        correct: "to study",
+        tip: "Use the infinitive 'to + verb' to express purpose."
+      },
+      {
+        pattern: /\bfor\s+work\b/gi,
+        wrongLabel: "for work",
+        correct: "to work",
+        tip: "When describing your purpose, 'to work' sounds more natural than 'for work'."
+      },
+      {
+        pattern: /\bi\s+am\s+agree\b/gi,
+        wrongLabel: "I am agree",
+        correct: "I agree",
+        tip: "'Agree' is already a verb, so do not add 'am'."
+      },
+      {
+        pattern: /\bmake\s+a\s+work\b/gi,
+        wrongLabel: "make a work",
+        correct: "do a job / work",
+        tip: "In English, we 'work' or 'do a job', not 'make a work'."
+      },
+      {
+        pattern: /\bmake\s+job\b/gi,
+        wrongLabel: "make job",
+        correct: "work / do a job",
+        tip: "Use 'work' or 'do a job' instead of 'make job'."
+      },
+      {
+        pattern: /\bi\s+have\s+(\d+)\s+years\s+old\b/gi,
+        wrongLabel: "I have ... years old",
+        correct: "I am ... years old",
+        tip: "Use the verb 'to be' (I am) when stating your age."
+      },
+      {
+        pattern: /\bstay\s+forever\b/gi,
+        wrongLabel: "stay forever",
+        correct: "return home after my program",
+        tip: "Visa Red Flag! Never say you want to stay forever on a non-immigrant J-1 or F-1 visa."
+      },
+      {
+        pattern: /\bwork\s+illegal(ly)?\b/gi,
+        wrongLabel: "work illegal",
+        correct: "follow all visa work rules",
+        tip: "Visa Red Flag! Emphasize that you will strictly follow authorized work regulations."
+      },
+      {
+        pattern: /\bi\s+want\s+to\s+live\s+in\s+(the\s+)?(us|usa|america)\b/gi,
+        wrongLabel: "I want to live in the U.S.",
+        correct: "I plan to study/participate temporarily and return home",
+        tip: "Visa Red Flag! Expressing intent to immigrate can lead to a 214(b) refusal."
+      },
+      {
+        pattern: /\bvery\s+good\s+money\b/gi,
+        wrongLabel: "very good money",
+        correct: "earn a fair wage / cover my expenses",
+        tip: "Avoid sounding focused only on making money; emphasize cultural exchange or education."
+      },
+      {
+        pattern: /\bmake\s+many\s+money\b/gi,
+        wrongLabel: "make many money",
+        correct: "cover my living expenses",
+        tip: "'Money' is uncountable (use 'much'), and focus on your program goals rather than income."
+      },
+      {
+        pattern: /\bmore\s+better\b/gi,
+        wrongLabel: "more better",
+        correct: "better",
+        tip: "'Better' is already comparative; do not use 'more' before it."
+      },
+      {
+        pattern: /\bback\s+to\s+home\b/gi,
+        wrongLabel: "back to home",
+        correct: "back home / return home",
+        tip: "Do not put 'to' before 'home' after verbs of movement."
+      },
+      {
+        pattern: /\bgo\s+to\s+home\b/gi,
+        wrongLabel: "go to home",
+        correct: "go home / return home",
+        tip: "Drop 'to' before 'home'."
+      },
+      {
+        pattern: /\bi\s+don'?t\s+have\s+no\b/gi,
+        wrongLabel: "I don't have no",
+        correct: "I don't have any",
+        tip: "Avoid double negatives in English."
+      },
+      {
+        pattern: /\bhe\s+go\b|\bshe\s+go\b/gi,
+        wrongLabel: "he/she go",
+        correct: "he/she goes",
+        tip: "Add '-es' to third-person singular verbs in the present simple."
+      },
+      {
+        pattern: /\bcan\s+able\s+to\b/gi,
+        wrongLabel: "can able to",
+        correct: "can / will be able to",
+        tip: "Use either 'can' or 'be able to', not both together."
+      },
+      {
+        pattern: /\bexplain\s+me\b/gi,
+        wrongLabel: "explain me",
+        correct: "explain to me",
+        tip: "Always use 'to' after 'explain' before a person."
+      },
+      {
+        pattern: /\bmy\s+country\s+don'?t\b/gi,
+        wrongLabel: "my country don't",
+        correct: "my country doesn't",
+        tip: "'My country' is singular, so use 'doesn't'."
+      },
+      {
+        pattern: /\bfor\s+learn\b/gi,
+        wrongLabel: "for learn",
+        correct: "to learn",
+        tip: "Use 'to + verb' instead of 'for + verb' to state your goal."
+      },
+      {
+        pattern: /\bi\s+planning\b/gi,
+        wrongLabel: "I planning",
+        correct: "I am planning / I plan",
+        tip: "Include the helping verb 'am' with '-ing' verbs."
+      },
+      {
+        pattern: /\bi\s+studying\b/gi,
+        wrongLabel: "I studying",
+        correct: "I am studying",
+        tip: "Include the verb 'am' before 'studying'."
+      }
+    ];
+
+    /* =====================================================================
+     * 3. APPLICATION STATE
+     * ===================================================================== */
+    let selectedTrack = "j1";
+    let currentIndex = 0;
+    let results = []; // Stores { question, userAnswer, score, conceptScore, grammarScore, fluencyScore, mistakes }
+    let officerVoiceEnabled = true;
+
+    // Speech Recognition state
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let manuallyStopped = false;
+    let baseTranscript = ""; // Holds text accumulated before current recognition session
+
+    /* =====================================================================
+     * 4. DOM ELEMENT REFERENCES
+     * ===================================================================== */
+    const landingView = document.getElementById("landingView");
+    const interviewView = document.getElementById("interviewView");
+    const summaryView = document.getElementById("summaryView");
+    const headerHomeBtn = document.getElementById("headerHomeBtn");
+    const browserNotice = document.getElementById("browserNotice");
+    const toastBanner = document.getElementById("toastBanner");
+    const toastMessage = document.getElementById("toastMessage");
+
+    const selectJ1Btn = document.getElementById("selectJ1Btn");
+    const selectF1Btn = document.getElementById("selectF1Btn");
+    const j1SelectedBadge = document.getElementById("j1SelectedBadge");
+    const f1SelectedBadge = document.getElementById("f1SelectedBadge");
+    const startInterviewBtn = document.getElementById("startInterviewBtn");
+
+    const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+    const voiceToggleIcon = document.getElementById("voiceToggleIcon");
+    const voiceToggleLabel = document.getElementById("voiceToggleLabel");
+
+    const trackBadge = document.getElementById("trackBadge");
+    const difficultyBadge = document.getElementById("difficultyBadge");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const speakingStatus = document.getElementById("speakingStatus");
+    const questionText = document.getElementById("questionText");
+    const repeatQuestionBtn = document.getElementById("repeatQuestionBtn");
+
+    const micIndicatorDot = document.getElementById("micIndicatorDot");
+    const micIndicatorIcon = document.getElementById("micIndicatorIcon");
+    const micWave = document.getElementById("micWave");
+    const micStatusTitle = document.getElementById("micStatusTitle");
+    const micStatusSubtitle = document.getElementById("micStatusSubtitle");
+    const toggleMicBtn = document.getElementById("toggleMicBtn");
+    const toggleMicLabel = document.getElementById("toggleMicLabel");
+    const clearAnswerBtn = document.getElementById("clearAnswerBtn");
+
+    const answerTextarea = document.getElementById("answerTextarea");
+    const wordCountBadge = document.getElementById("wordCountBadge");
+    const evaluateBtn = document.getElementById("evaluateBtn");
+    const nextQuestionBtn = document.getElementById("nextQuestionBtn");
+    const nextQuestionBottomBtn = document.getElementById("nextQuestionBottomBtn");
+    const nextBtnBottomLabel = document.getElementById("nextBtnBottomLabel");
+
+    const feedbackPanel = document.getElementById("feedbackPanel");
+    const scoreRingCircle = document.getElementById("scoreRingCircle");
+    const scorePercentage = document.getElementById("scorePercentage");
+    const feedbackHeadline = document.getElementById("feedbackHeadline");
+    const feedbackGradeBadge = document.getElementById("feedbackGradeBadge");
+    const conceptScoreText = document.getElementById("conceptScoreText");
+    const conceptScoreBar = document.getElementById("conceptScoreBar");
+    const grammarScoreText = document.getElementById("grammarScoreText");
+    const grammarScoreBar = document.getElementById("grammarScoreBar");
+    const fluencyScoreText = document.getElementById("fluencyScoreText");
+    const fluencyScoreBar = document.getElementById("fluencyScoreBar");
+    const missingConceptsBox = document.getElementById("missingConceptsBox");
+    const missingConceptsList = document.getElementById("missingConceptsList");
+    const mistakesContainer = document.getElementById("mistakesContainer");
+    const modelAnswerText = document.getElementById("modelAnswerText");
+    const listenModelBtn = document.getElementById("listenModelBtn");
+
+    const summaryTrackTitle = document.getElementById("summaryTrackTitle");
+    const summaryAvgScore = document.getElementById("summaryAvgScore");
+    const summaryRemark = document.getElementById("summaryRemark");
+    const summaryList = document.getElementById("summaryList");
+    const restartTrackBtn = document.getElementById("restartTrackBtn");
+    const switchTrackBtn = document.getElementById("switchTrackBtn");
+
+    /* =====================================================================
+     * 5. UTILITY HELPERS (TOAST, WORD COUNT, VIEW SWITCHING)
+     * ===================================================================== */
+    let toastTimer = null;
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toastBanner.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add("hidden");
+      }, 3600);
+    }
+
+    function updateWordCount() {
+      const words = answerTextarea.value.trim().split(/\s+/).filter(Boolean).length;
+      wordCountBadge.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+    }
+
+    function switchView(viewName) {
+      landingView.classList.add("hidden");
+      interviewView.classList.add("hidden");
+      summaryView.classList.add("hidden");
+      if (viewName === "landing") {
+        landingView.classList.remove("hidden");
+        headerHomeBtn.classList.add("hidden");
+        stopListening(true);
+        stopSpeaking();
+      } else if (viewName === "interview") {
+        interviewView.classList.remove("hidden");
+        headerHomeBtn.classList.remove("hidden");
+      } else if (viewName === "summary") {
+        summaryView.classList.remove("hidden");
+        headerHomeBtn.classList.remove("hidden");
+        stopListening(true);
+        stopSpeaking();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function selectTrack(track) {
+      selectedTrack = track;
+      if (track === "j1") {
+        selectJ1Btn.classList.add("border-embassy-600", "shadow-md", "ring-2", "ring-embassy-600/20");
+        selectJ1Btn.classList.remove("border-slate-200", "shadow-sm");
+        selectF1Btn.classList.remove("border-embassy-600", "shadow-md", "ring-2", "ring-embassy-600/20");
+        selectF1Btn.classList.add("border-slate-200", "shadow-sm");
+        j1SelectedBadge.classList.remove("hidden");
+        f1SelectedBadge.classList.add("hidden");
+      } else {
+        selectF1Btn.classList.add("border-embassy-600", "shadow-md", "ring-2", "ring-embassy-600/20");
+        selectF1Btn.classList.remove("border-slate-200", "shadow-sm");
+        selectJ1Btn.classList.remove("border-embassy-600", "shadow-md", "ring-2", "ring-embassy-600/20");
+        selectJ1Btn.classList.add("border-slate-200", "shadow-sm");
+        f1SelectedBadge.classList.remove("hidden");
+        j1SelectedBadge.classList.add("hidden");
+      }
+    }
+
+    /* =====================================================================
+     * 6. TEXT-TO-SPEECH (AI VISA OFFICER VOICE)
+     * ===================================================================== */
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      speakingStatus.textContent = "Ready";
+    }
+
+    function speakText(text, onEndCallback) {
+      if (!officerVoiceEnabled || !("speechSynthesis" in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      stopSpeaking();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.96;
+      utterance.pitch = 1.0;
+
+      // Prefer a natural en-US voice if available
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang === "en-US" && (v.name.includes("Google") || v.name.includes("Samantha") || v.name.includes("Natural"))) || voices.find(v => v.lang.startsWith("en-US"));
+      if (preferred) utterance.voice = preferred;
+
+      speakingStatus.textContent = "Speaking...";
+      utterance.onend = () => {
+        speakingStatus.textContent = "Listening for your answer...";
+        if (onEndCallback) onEndCallback();
+      };
+      utterance.onerror = () => {
+        speakingStatus.textContent = "Ready";
+        if (onEndCallback) onEndCallback();
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    /* =====================================================================
+     * 7. SPEECH RECOGNITION (AUTO-OPEN MICROPHONE, CROSS-DEVICE)
+     * ===================================================================== */
+    function initSpeechRecognition() {
+      if (!SpeechRecognitionAPI) {
+        browserNotice.classList.remove("hidden");
+        micStatusTitle.textContent = "Mic Not Supported";
+        micStatusSubtitle.textContent = "Please type your answer in the box below.";
+        toggleMicBtn.disabled = true;
+        toggleMicBtn.classList.add("opacity-50", "cursor-not-allowed");
+        return;
+      }
+
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        updateMicUI("listening");
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        let finalChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalChunk += transcript + " ";
+          } else {
+            interim += transcript;
+          }
+        }
+        if (finalChunk) {
+          baseTranscript = (baseTranscript + " " + finalChunk).trim();
+        }
+        answerTextarea.value = (baseTranscript + (interim ? " " + interim : "")).trim();
+        updateWordCount();
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          manuallyStopped = true;
+          updateMicUI("denied");
+          showToast("Microphone permission denied. Enable it in browser settings or type your answer.");
+        } else if (event.error === "no-speech") {
+          // Keep UI calm; onend will handle restart cleanly
+        } else {
+          updateMicUI("paused");
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        // Automatically keep listening if user hasn't muted/stopped and feedback isn't open
+        if (!manuallyStopped && feedbackPanel.classList.contains("hidden") && !interviewView.classList.contains("hidden")) {
+          try {
+            recognition.start();
+            return;
+          } catch (e) {
+            updateMicUI("paused");
+          }
+        } else {
+          updateMicUI("paused");
+        }
+      };
+    }
+
+    function startListening() {
+      if (!recognition) return;
+      manuallyStopped = false;
+      baseTranscript = answerTextarea.value.trim();
+      try {
+        recognition.start();
+      } catch (e) {
+        // Already running or blocked temporarily
+      }
+    }
+
+    function stopListening(markManual = true) {
+      if (markManual) manuallyStopped = true;
+      if (recognition && isListening) {
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+      isListening = false;
+      updateMicUI("paused");
+    }
+
+    function updateMicUI(state) {
+      micIndicatorDot.className = "w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition";
+      if (state === "listening") {
+        micIndicatorDot.classList.add("bg-emerald-100", "text-emerald-700", "mic-pulse");
+        micIndicatorIcon.setAttribute("data-lucide", "mic");
+        micWave.classList.remove("hidden");
+        micWave.classList.add("flex");
+        micStatusTitle.textContent = "Listening...";
+        micStatusSubtitle.textContent = "Speak clearly into your microphone. Auto-capture is ON.";
+        toggleMicBtn.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2";
+        toggleMicLabel.textContent = "Mute / Pause";
+      } else if (state === "denied") {
+        micIndicatorDot.classList.add("bg-rose-100", "text-rose-700");
+        micIndicatorIcon.setAttribute("data-lucide", "mic-off");
+        micWave.classList.add("hidden");
+        micWave.classList.remove("flex");
+        micStatusTitle.textContent = "Mic Permission Needed";
+        micStatusSubtitle.textContent = "Allow microphone access in your browser or type your answer.";
+        toggleMicBtn.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2";
+        toggleMicLabel.textContent = "Retry Mic";
+      } else {
+        micIndicatorDot.classList.add("bg-slate-200", "text-slate-600");
+        micIndicatorIcon.setAttribute("data-lucide", "mic-off");
+        micWave.classList.add("hidden");
+        micWave.classList.remove("flex");
+        micStatusTitle.textContent = "Microphone Paused";
+        micStatusSubtitle.textContent = "Tap Start Mic to resume speaking, or edit your answer.";
+        toggleMicBtn.className = "flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2";
+        toggleMicLabel.textContent = "Start Mic";
+      }
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+     * 8. INTERVIEW FLOW & QUESTION LOADING
+     * ===================================================================== */
+    function startInterview() {
+      currentIndex = 0;
+      results = [];
+      switchView("interview");
+      loadQuestion(currentIndex);
+    }
+
+    function loadQuestion(index) {
+      const trackData = QUESTION_BANK[selectedTrack];
+      const q = trackData.questions[index];
+
+      // Update badges & progress
+      trackBadge.textContent = trackData.title;
+      difficultyBadge.textContent = q.level;
+      if (q.level === "Basic") {
+        difficultyBadge.className = "px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold";
+      } else if (q.level === "Intermediate") {
+        difficultyBadge.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold";
+      } else {
+        difficultyBadge.className = "px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold";
+      }
+
+      progressText.textContent = `Question ${index + 1} of 20`;
+      progressBar.style.width = `${((index + 1) / 20) * 100}%`;
+      questionText.textContent = q.question;
+
+      // Reset answer & feedback UI
+      stopListening(true);
+      baseTranscript = "";
+      answerTextarea.value = "";
+      updateWordCount();
+      feedbackPanel.classList.add("hidden");
+      evaluateBtn.classList.remove("hidden");
+      nextQuestionBtn.classList.add("hidden");
+
+      const isLast = index === 19;
+      nextBtnBottomLabel.textContent = isLast ? "Finish & View Summary" : "Continue to Next Question";
+
+      // Speak question aloud, then automatically open microphone
+      if (officerVoiceEnabled && "speechSynthesis" in window) {
+        speakText(q.question, () => {
+          if (feedbackPanel.classList.contains("hidden")) {
+            startListening();
+          }
+        });
+      } else {
+        // Auto-open mic immediately if voice is off
+        startListening();
+      }
+    }
+
+    /* =====================================================================
+     * 9. SCORING & SIDE-BY-SIDE MISTAKE CORRECTION ENGINE
+     * ===================================================================== */
+    function evaluateCurrentAnswer() {
+      const answerRaw = answerTextarea.value.trim();
+      if (!answerRaw) {
+        showToast("Please speak or type your answer before evaluating.");
+        return;
+      }
+
+      stopListening(true);
+      stopSpeaking();
+
+      const trackData = QUESTION_BANK[selectedTrack];
+      const q = trackData.questions[currentIndex];
+      const lower = answerRaw.toLowerCase();
+      const words = answerRaw.split(/\s+/).filter(Boolean);
+      const wordCount = words.length;
+
+      // 1) Concept Coverage (50% weight)
+      const matchedKeywords = q.keywords.filter(kw => lower.includes(kw.toLowerCase()));
+      const missingKeywords = q.keywords.filter(kw => !lower.includes(kw.toLowerCase()));
+      const targetMatch = Math.min(3, q.keywords.length);
+      let conceptScore = Math.round(Math.min(1, matchedKeywords.length / targetMatch) * 100);
+      if (matchedKeywords.length === 0 && wordCount >= 10) conceptScore = 25;
+
+      // 2) Grammar & Clarity / Red Flag Detection (30% weight)
+      const mistakes = [];
+      GRAMMAR_RULES.forEach(rule => {
+        const match = answerRaw.match(rule.pattern);
+        if (match) {
+          mistakes.push({
+            wrong: match[0],
+            correct: rule.correct,
+            tip: rule.tip
+          });
+        }
+      });
+
+      // Lowercase standalone "i" check
+      if (/(^|\s)i(\s|$|[.,!?])/.test(answerRaw)) {
+        mistakes.push({
+          wrong: "i",
+          correct: "I",
+          tip: "Always capitalize the pronoun 'I' in written English."
+        });
+      }
+
+      let grammarScore = Math.max(25, 100 - mistakes.length * 18);
+
+      // 3) Fluency & Length Score (20% weight)
+      let fluencyScore = 100;
+      if (wordCount < 6) fluencyScore = 30;
+      else if (wordCount < 12) fluencyScore = 60;
+      else if (wordCount >= 12 && wordCount <= 60) fluencyScore = 100;
+      else if (wordCount > 60 && wordCount <= 90) fluencyScore = 82;
+      else fluencyScore = 68;
+
+      // Overall weighted percentage
+      const overallScore = Math.round(
+        conceptScore * 0.5 + grammarScore * 0.3 + fluencyScore * 0.2
+      );
+
+      // Save result
+      results[currentIndex] = {
+        id: q.id,
+        level: q.level,
+        question: q.question,
+        userAnswer: answerRaw,
+        score: overallScore,
+        conceptScore,
+        grammarScore,
+        fluencyScore,
+        mistakes,
+        modelAnswer: q.modelAnswer
+      };
+
+      // Display Score Gauge
+      const circumference = 326.73;
+      const offset = circumference - (overallScore / 100) * circumference;
+      scoreRingCircle.style.strokeDashoffset = offset;
+      scorePercentage.textContent = `${overallScore}%`;
+
+      if (overallScore >= 80) {
+        scoreRingCircle.setAttribute("stroke", "#10b981");
+        feedbackHeadline.textContent = "Excellent Visa-Ready Response!";
+        feedbackGradeBadge.textContent = "Strong Answer";
+        feedbackGradeBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      } else if (overallScore >= 60) {
+        scoreRingCircle.setAttribute("stroke", "#f59e0b");
+        feedbackHeadline.textContent = "Good Effort — A Few Improvements Needed";
+        feedbackGradeBadge.textContent = "Needs Polish";
+        feedbackGradeBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+      } else {
+        scoreRingCircle.setAttribute("stroke", "#ef4444");
+        feedbackHeadline.textContent = "Keep Practicing — Review the Model Answer";
+        feedbackGradeBadge.textContent = "Needs Work";
+        feedbackGradeBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800";
+      }
+
+      // Update Breakdown Bars
+      conceptScoreText.textContent = `${conceptScore}%`;
+      conceptScoreBar.style.width = `${conceptScore}%`;
+      grammarScoreText.textContent = `${grammarScore}%`;
+      grammarScoreBar.style.width = `${grammarScore}%`;
+      fluencyScoreText.textContent = `${fluencyScore}%`;
+      fluencyScoreBar.style.width = `${fluencyScore}%`;
+
+      // Missing Concepts Hint
+      if (missingKeywords.length > 0 && conceptScore < 100) {
+        missingConceptsBox.classList.remove("hidden");
+        missingConceptsList.textContent = " " + missingKeywords.slice(0, 4).join(", ");
+      } else {
+        missingConceptsBox.classList.add("hidden");
+      }
+
+      // Render Side-by-Side Mistake Correction Table
+      mistakesContainer.innerHTML = "";
+      if (mistakes.length === 0) {
+        mistakesContainer.innerHTML = `
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-bold text-emerald-900">Great grammar and phrasing!</p>
+              <p class="text-emerald-800 mt-0.5">No common grammar errors or visa red flags were detected in your answer. Compare it with the Model Answer below to make your response even more natural and confident.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        mistakes.forEach(m => {
+          const row = document.createElement("div");
+          row.className = "grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 overflow-hidden bg-white";
+          row.innerHTML = `
+            <div class="bg-rose-50/70 p-3.5 sm:border-r border-slate-200">
+              <span class="sm:hidden block text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1">Your Mistake</span>
+              <p class="text-sm font-semibold text-rose-800 line-through decoration-rose-500/80">"${escapeHtml(m.wrong)}"</p>
+            </div>
+            <div class="bg-emerald-50/70 p-3.5">
+              <span class="sm:hidden block text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Corrected Form</span>
+              <p class="text-sm font-bold text-emerald-900">"${escapeHtml(m.correct)}"</p>
+              <p class="text-xs text-slate-600 mt-1">${escapeHtml(m.tip)}</p>
+            </div>
+          `;
+          mistakesContainer.appendChild(row);
+        });
+      }
+
+      // Render Model Answer
+      modelAnswerText.textContent = q.modelAnswer;
+
+      // Show Feedback Panel & Next Button
+      feedbackPanel.classList.remove("hidden");
+      evaluateBtn.classList.add("hidden");
+      nextQuestionBtn.classList.remove("hidden");
+      lucide.createIcons();
+      feedbackPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function goToNextQuestion() {
+      if (currentIndex < 19) {
+        currentIndex++;
+        loadQuestion(currentIndex);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showSummary();
+      }
+    }
+
+    /* =====================================================================
+     * 10. FINAL SUMMARY DASHBOARD
+     * ===================================================================== */
+    function showSummary() {
+      const trackData = QUESTION_BANK[selectedTrack];
+      const validResults = results.filter(Boolean);
+      const avg = validResults.length
+        ? Math.round(validResults.reduce((acc, r) => acc + r.score, 0) / validResults.length)
+        : 0;
+
+      summaryTrackTitle.textContent = trackData.title;
+      summaryAvgScore.textContent = `${avg}%`;
+      if (avg >= 80) {
+        summaryRemark.textContent = "Outstanding preparation! Your answers are clear, confident, and well-aligned with what U.S. consular officers look for.";
+      } else if (avg >= 60) {
+        summaryRemark.textContent = "Solid performance! Review the side-by-side corrections below and practice a second round to push your score above 80%.";
+      } else {
+        summaryRemark.textContent = "Good first run! Use the model answers below to build concise, confident responses and retry this track.";
+      }
+
+      summaryList.innerHTML = "";
+      trackData.questions.forEach((q, idx) => {
+        const res = results[idx];
+        const score = res ? res.score : 0;
+        const badgeClass = score >= 80
+          ? "bg-emerald-100 text-emerald-800"
+          : score >= 60
+          ? "bg-amber-100 text-amber-800"
+          : "bg-rose-100 text-rose-800";
+
+        const item = document.createElement("div");
+        item.className = "p-4 sm:p-5 space-y-2";
+        item.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-400">#${q.id}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">${q.level}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${score}%</span>
+          </div>
+          <p class="text-sm font-bold text-slate-900">${escapeHtml(q.question)}</p>
+          <p class="text-xs text-slate-600"><span class="font-semibold text-slate-700">Your answer:</span> ${escapeHtml(res ? res.userAnswer : "(Skipped)")}</p>
+          <p class="text-xs text-emerald-800 bg-emerald-50 rounded-lg p-2.5 border border-emerald-100"><span class="font-bold">Model answer:</span> ${escapeHtml(q.modelAnswer)}</p>
+        `;
+        summaryList.appendChild(item);
+      });
+
+      switchView("summary");
+    }
+
+    /* =====================================================================
+     * 11. EVENT LISTENERS
+     * ===================================================================== */
+    selectJ1Btn.addEventListener("click", () => selectTrack("j1"));
+    selectF1Btn.addEventListener("click", () => selectTrack("f1"));
+    startInterviewBtn.addEventListener("click", startInterview);
+    headerHomeBtn.addEventListener("click", () => switchView("landing"));
+
+    voiceToggleBtn.addEventListener("click", () => {
+      officerVoiceEnabled = !officerVoiceEnabled;
+      if (!officerVoiceEnabled) {
+        stopSpeaking();
+        voiceToggleIcon.setAttribute("data-lucide", "volume-x");
+        voiceToggleIcon.classList.remove("text-emerald-300");
+        voiceToggleIcon.classList.add("text-slate-300");
+        voiceToggleLabel.textContent = "Officer Voice: OFF";
+      } else {
+        voiceToggleIcon.setAttribute("data-lucide", "volume-2");
+        voiceToggleIcon.classList.add("text-emerald-300");
+        voiceToggleIcon.classList.remove("text-slate-300");
+        voiceToggleLabel.textContent = "Officer Voice: ON";
+      }
+      lucide.createIcons();
+    });
+
+    repeatQuestionBtn.addEventListener("click", () => {
+      const q = QUESTION_BANK[selectedTrack].questions[currentIndex];
+      speakText(q.question);
+    });
+
+    listenModelBtn.addEventListener("click", () => {
+      const q = QUESTION_BANK[selectedTrack].questions[currentIndex];
+      speakText(q.modelAnswer);
+    });
+
+    toggleMicBtn.addEventListener("click", () => {
+      if (isListening) {
+        stopListening(true);
+      } else {
+        startListening();
+      }
+    });
+
+    clearAnswerBtn.addEventListener("click", () => {
+      baseTranscript = "";
+      answerTextarea.value = "";
+      updateWordCount();
+    });
+
+    answerTextarea.addEventListener("input", () => {
+      baseTranscript = answerTextarea.value;
+      updateWordCount();
+    });
+
+    evaluateBtn.addEventListener("click", evaluateCurrentAnswer);
+    nextQuestionBtn.addEventListener("click", goToNextQuestion);
+    nextQuestionBottomBtn.addEventListener("click", goToNextQuestion);
+
+    restartTrackBtn.addEventListener("click", startInterview);
+    switchTrackBtn.addEventListener("click", () => {
+      selectTrack(selectedTrack === "j1" ? "f1" : "j1");
+      switchView("landing");
+    });
+
+    // Initialize icons and SpeechRecognition on load
+    window.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initSpeechRecognition();
+    });
+  </script>
+</body>
+</html>
